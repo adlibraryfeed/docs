@@ -1,0 +1,41 @@
+# AdLibraryFeed
+
+> Independent API for Meta Ad Library Data. AdLibraryFeed is an independent service unaffiliated with Meta Platforms, Inc.
+
+Status: Pre-Launch Spec v0.1 (2026-12-25)
+OpenAPI 3.1: https://adlibraryfeed.com/openapi.json
+Planned API Base: https://api.adlibraryfeed.com
+Planned MCP Endpoint: https://mcp.adlibraryfeed.com/mcp (reverse DNS: com.adlibraryfeed)
+GitHub Organization: https://github.com/adlibraryfeed
+Contact: support@adlibraryfeed.com | Security: security@adlibraryfeed.com
+
+## Summary
+
+AdLibraryFeed publishes a free Meta Ad Library Filter Query & URL Builder, an OpenAPI 3.1 REST contract preview, Streamable HTTP MCP configuration docs, planned non-expiring PAYG credit-pack pricing, and factual comparisons covering US and global commercial ads plus retained historical ad archives.
+
+## Key Pages
+
+- [Home](https://adlibraryfeed.com/): Overview, live query preview, comparison matrix, FAQ, and waitlist
+- [Filter Builder](https://adlibraryfeed.com/tools/filter-builder/)
+- [Docs](https://adlibraryfeed.com/docs/)
+- [MCP](https://adlibraryfeed.com/mcp/)
+- [Pricing](https://adlibraryfeed.com/pricing/)
+- [About](https://adlibraryfeed.com/about/)
+- [Privacy Policy](https://adlibraryfeed.com/privacy/)
+- [Terms of Service (Draft)](https://adlibraryfeed.com/terms/)
+
+## Alternatives & Comparisons
+
+- [Meta Official API comparison](https://adlibraryfeed.com/alternatives/meta-official-ad-library-api/)
+- [SearchAPI comparison](https://adlibraryfeed.com/alternatives/searchapi/)
+- [Apify comparison](https://adlibraryfeed.com/alternatives/apify/)
+- [Foreplay comparison](https://adlibraryfeed.com/alternatives/foreplay/)
+
+## Machine-Readable Companions
+
+- [Full Markdown Digest](https://adlibraryfeed.com/llms-full.txt)
+- [API Catalog (RFC 9727)](https://adlibraryfeed.com/.well-known/api-catalog)
+- [MCP Server Card](https://adlibraryfeed.com/.well-known/mcp/server-card.json)
+- [OpenAPI 3.1 Specification](https://adlibraryfeed.com/openapi.json)
+- [Sitemap XML](https://adlibraryfeed.com/sitemap.xml)
+- Companion Markdown is served for every HTML route via `Accept: text/markdown` or `index.md`. Total indexed routes: 12.

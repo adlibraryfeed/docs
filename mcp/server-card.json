@@ -1,0 +1,61 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.json",
+  "status": "pre-launch",
+  "disclosure": "AdLibraryFeed is an independent service unaffiliated with Meta Platforms, Inc.",
+  "serverInfo": {
+    "name": "com.adlibraryfeed",
+    "title": "AdLibraryFeed MCP Server",
+    "version": "0.1.0-prelaunch",
+    "description": "Planned Streamable HTTP MCP server for publicly available Meta Ad Library data, retained historical ad archives, diff monitors, and video transcripts.",
+    "homepage": "https://adlibraryfeed.com/mcp/",
+    "documentation": "https://adlibraryfeed.com/docs/",
+    "openapi": "https://adlibraryfeed.com/openapi.json"
+  },
+  "capabilities": {
+    "tools": true,
+    "resources": false,
+    "prompts": false,
+    "streaming": true
+  },
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://mcp.adlibraryfeed.com/mcp",
+    "methods": [
+      "POST",
+      "GET",
+      "DELETE"
+    ]
+  },
+  "authentication": {
+    "type": "bearer",
+    "header": "Authorization",
+    "scheme": "Bearer",
+    "envVar": "ADLIBRARYFEED_API_KEY"
+  },
+  "tools": [
+    {
+      "name": "search_ads",
+      "description": "Filter public Meta Ad Library entries by country, keyword, category, active status, media type, platform, and date window."
+    },
+    {
+      "name": "get_ad_detail",
+      "description": "Inspect one archived ad record with normalized creative copy, landing URL, CTA, start date, and snapshot timeline."
+    },
+    {
+      "name": "list_page_ads",
+      "description": "Enumerate active and inactive campaigns for an advertiser Facebook Page ID."
+    },
+    {
+      "name": "get_page_archive_diff",
+      "description": "Summarize newly launched creatives, paused runs, and copy revisions over a chosen date window."
+    },
+    {
+      "name": "transcribe_ad_video",
+      "description": "Return timestamped spoken dialogue from public video creatives for hook auditing and messaging research."
+    },
+    {
+      "name": "create_monitor",
+      "description": "Register a competitor page for scheduled historical archiving and webhook notifications."
+    }
+  ]
+}

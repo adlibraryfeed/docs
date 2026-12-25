@@ -1,0 +1,864 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AdLibraryFeed API (Pre-Launch Specification)",
+    "version": "0.1.0-prelaunch",
+    "summary": "Independent REST API specification for publicly available Meta Ad Library data and historical ad archives.",
+    "description": "AdLibraryFeed is an independent service unaffiliated with Meta Platforms, Inc. This OpenAPI 3.1 document previews the planned v1 REST contract prior to general availability. Live production traffic is gated while waitlist access opens.",
+    "contact": {
+      "name": "AdLibraryFeed Support",
+      "email": "support@adlibraryfeed.com",
+      "url": "https://adlibraryfeed.com/about/"
+    },
+    "license": {
+      "name": "Proprietary API Terms (Draft)",
+      "url": "https://adlibraryfeed.com/terms/"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.adlibraryfeed.com",
+      "description": "Planned production REST gateway (pre-launch)"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Ads",
+      "description": "Public Meta Ad Library search and single-ad archive retrieval."
+    },
+    {
+      "name": "Pages",
+      "description": "Per-advertiser active inventory and retained historical snapshots."
+    },
+    {
+      "name": "Monitors",
+      "description": "Scheduled change detection, before/after diffs, and HMAC webhooks."
+    },
+    {
+      "name": "Enrichment",
+      "description": "Optional timestamped video creative transcripts."
+    }
+  ],
+  "paths": {
+    "/v1/ads/search": {
+      "get": {
+        "tags": [
+          "Ads"
+        ],
+        "operationId": "searchAds",
+        "summary": "Search publicly available Facebook and Instagram ads",
+        "description": "Returns normalized public ad transparency records across commercial and political categories, including US commercial ads. Planned credit rule: 1 credit on HTTP 200 live hit, 0.5 credits on fresh cached hit, 0 credits on empty result or error.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Keyword or exact-phrase query."
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "US"
+            },
+            "description": "ISO 3166-1 alpha-2 country code or ALL."
+          },
+          {
+            "name": "ad_category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "political_and_issue_ads",
+                "housing",
+                "employment",
+                "credit"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "name": "active_status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "all"
+              ],
+              "default": "active"
+            }
+          },
+          {
+            "name": "media_type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "image",
+                "video",
+                "meme",
+                "none"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "name": "platforms",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated list: facebook, instagram, audience_network, messenger, threads."
+          },
+          {
+            "name": "start_date_min",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "start_date_max",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,24}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque pagination cursor from prior response."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Normalized public ad search response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdSearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "429": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        }
+      }
+    },
+    "/v1/ads/{ad_archive_id}": {
+      "get": {
+        "tags": [
+          "Ads"
+        ],
+        "operationId": "getAdById",
+        "summary": "Retrieve one public ad record by archive ID",
+        "parameters": [
+          {
+            "name": "ad_archive_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{5,32}$"
+            }
+          },
+          {
+            "name": "include_history",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Normalized ad record with historical observation window.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdRecordEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        }
+      }
+    },
+    "/v1/pages/{page_id}/ads": {
+      "get": {
+        "tags": [
+          "Pages"
+        ],
+        "operationId": "listPageAds",
+        "summary": "List active or inactive public ads for a Facebook Page ID",
+        "parameters": [
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,24}$"
+            }
+          },
+          {
+            "name": "active_status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "all"
+              ],
+              "default": "active"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "ALL"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated page ad inventory.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdSearchResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        }
+      }
+    },
+    "/v1/pages/{page_id}/archive": {
+      "get": {
+        "tags": [
+          "Pages"
+        ],
+        "operationId": "getPageArchive",
+        "summary": "Query retained historical ad snapshots for a page",
+        "parameters": [
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,24}$"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Historical ad snapshots retained beyond active campaign runs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdSearchResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/monitors": {
+      "post": {
+        "tags": [
+          "Monitors"
+        ],
+        "operationId": "createMonitor",
+        "summary": "Create a scheduled page monitor with webhook diff alerts",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMonitorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Monitor registered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitorRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        }
+      }
+    },
+    "/v1/monitors/{id}/diff": {
+      "get": {
+        "tags": [
+          "Monitors"
+        ],
+        "operationId": "getMonitorDiff",
+        "summary": "Fetch change deltas for a tracked advertiser page",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Before-and-after ad creative changes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitorDiffResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ads/{ad_archive_id}/transcript": {
+      "post": {
+        "tags": [
+          "Enrichment"
+        ],
+        "operationId": "transcribeAdVideo",
+        "summary": "Request a timestamped spoken transcript for a public video ad",
+        "parameters": [
+          {
+            "name": "ad_archive_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{5,32}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Timestamped transcript segments.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Supply your planned key via Authorization: Bearer $ADLIBRARYFEED_API_KEY."
+      }
+    },
+    "responses": {
+      "ErrorResponse": {
+        "description": "Non-billable error response (0 credits charged).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error",
+                "credits_charged"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "credits_charged": {
+                  "type": "integer",
+                  "const": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "AdRecord": {
+        "type": "object",
+        "required": [
+          "ad_archive_id",
+          "page_id",
+          "page_name",
+          "active",
+          "publisher_platforms",
+          "first_seen_at"
+        ],
+        "properties": {
+          "ad_archive_id": {
+            "type": "string",
+            "example": "1284905129384712"
+          },
+          "page_id": {
+            "type": "string",
+            "example": "104928374651029"
+          },
+          "page_name": {
+            "type": "string",
+            "example": "Northwind Apparel"
+          },
+          "active": {
+            "type": "boolean",
+            "example": true
+          },
+          "ad_category": {
+            "type": "string",
+            "example": "all"
+          },
+          "media_type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video",
+              "meme",
+              "none"
+            ]
+          },
+          "publisher_platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "facebook",
+              "instagram"
+            ]
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "US",
+              "CA"
+            ]
+          },
+          "body_text": {
+            "type": "string"
+          },
+          "cta_text": {
+            "type": "string",
+            "example": "Shop Now"
+          },
+          "destination_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "end_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "snapshot_count": {
+            "type": "integer",
+            "example": 4
+          },
+          "eu_transparency": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "payer": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "beneficiary": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "estimated_reach": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "AdRecordEnvelope": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AdRecord"
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "cached": {
+                "type": "boolean"
+              },
+              "credits_charged": {
+                "type": "number"
+              },
+              "disclosure": {
+                "type": "string",
+                "const": "AdLibraryFeed is an independent service unaffiliated with Meta Platforms, Inc."
+              }
+            }
+          }
+        }
+      },
+      "AdSearchResponse": {
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdRecord"
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "next_cursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "has_more": {
+                "type": "boolean"
+              }
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "cached": {
+                "type": "boolean"
+              },
+              "credits_charged": {
+                "type": "number"
+              },
+              "freshness": {
+                "type": "string",
+                "enum": [
+                  "live",
+                  "cache",
+                  "archive"
+                ]
+              },
+              "disclosure": {
+                "type": "string",
+                "const": "AdLibraryFeed is an independent service unaffiliated with Meta Platforms, Inc."
+              }
+            }
+          }
+        }
+      },
+      "CreateMonitorRequest": {
+        "type": "object",
+        "required": [
+          "page_id",
+          "webhook_url",
+          "frequency"
+        ],
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,24}$"
+          },
+          "country": {
+            "type": "string",
+            "default": "ALL"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "hourly",
+              "daily",
+              "weekly"
+            ]
+          },
+          "webhook_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "MonitorRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "page_id",
+          "frequency",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "page_id": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "hourly",
+              "daily",
+              "weekly"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused"
+            ]
+          }
+        }
+      },
+      "MonitorDiffResponse": {
+        "type": "object",
+        "required": [
+          "monitor_id",
+          "added_ads",
+          "ended_ads",
+          "updated_links"
+        ],
+        "properties": {
+          "monitor_id": {
+            "type": "string"
+          },
+          "added_ads": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ended_ads": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updated_links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ad_archive_id": {
+                  "type": "string"
+                },
+                "previous_url": {
+                  "type": "string"
+                },
+                "current_url": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "TranscriptResponse": {
+        "type": "object",
+        "required": [
+          "ad_archive_id",
+          "language",
+          "duration_seconds",
+          "segments"
+        ],
+        "properties": {
+          "ad_archive_id": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "example": "en"
+          },
+          "duration_seconds": {
+            "type": "integer",
+            "example": 32
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start_ms": {
+                  "type": "integer"
+                },
+                "end_ms": {
+                  "type": "integer"
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
